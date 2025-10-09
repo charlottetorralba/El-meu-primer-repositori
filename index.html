@@ -1,32 +1,692 @@
+<!DOCTYPE html>
 <html lang="ca">
 <head>
     <meta charset="UTF-8">
-    <title>Primer repositori de Charlotte Torralba</title>
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Calculadora Codi de Colors de Resistències (4 Bandes)</title>
+    <!-- Inclou Tailwind CSS per a l'estil i la resposta -->
+    <script src="https://cdn.tailwindcss.com"></script>
+    <!-- Utilitza la font Inter per a una millor llegibilitat -->
     <style>
         body {
-            background-color: #f0f8ff;
-            color: #333;
-            font-family: Arial, sans-serif;
-            text-align: center;
-            padding-top: 50px;
+            font-family: 'Inter', sans-serif;
+            background-color: #f7f7f7;
         }
-        button {
-            background-color: #195a8c;
-            color: white;
-            border: none;
-            padding: 10px 20px;
-            margin-top: 20px;
-            font-size: 16px;
-            cursor: pointer;
-            border-radius: 5px;
+        .band-display {
+            width: 15px;
+            height: 50px;
+            border-radius: 4px;
+            margin: 0 4px;
         }
-        button:hover {
-            background-color: #4894e0;
+        .resistor-body {
+            height: 50px;
+            background-color: #a0a0a0; /* Gris resistència */
+            border-radius: 6px;
+            padding: 0 20px;
+        }
+        /* Estils personalitzats per als colors de les bandes */
+        .band-black { background-color: #000000; }
+        .band-brown { background-color: #964B00; }
+        .band-red { background-color: #FF0000; }
+        .band-orange { background-color: #FFA500; }
+        .band-yellow { background-color: #FFFF00; }
+        .band-green { background-color: #008000; }
+        .band-blue { background-color: #0000FF; }
+        .band-violet { background-color: #EE82EE; }
+        .band-gray { background-color: #808080; }
+        .band-white { background-color: #FFFFFF; }
+        .band-gold { background-color: #FFD700; }
+        .band-silver { background-color: #C0C0C0; }
+
+        /* Estil per al camp de selecció de color */
+        .color-select option {
+            padding: 4px 8px;
+        }
+        .color-select-wrapper {
+            position: relative;
+        }
+        .color-select-wrapper::after {
+            content: '';
+            position: absolute;
+            top: 50%;
+            right: 12px;
+            transform: translateY(-50%);
+            width: 8px;
+            height: 8px;
+            border-radius: 50%;
+            border: 1px solid #333;
+            pointer-events: none;
+            background-color: currentColor; /* El color de la banda es defineix en JS */
         }
     </style>
 </head>
-<body>
-    <p>Aquest és el primer repositori de</p>
-    <button>Charlotte Torralba</button>
+<body class="p-4 md:p-8">
+
+    <div class="max-w-4xl mx-auto bg-white shadow-xl rounded-xl p-6 md:p-10">
+        <h1 class="text-3xl font-bold text-center mb-6 text-gray-800">
+            Calculadora de Codi de Colors de Resistències (4 Bandes)
+        </h1>
+
+        <!-- Selector de Mode -->
+        <div class="flex justify-center space-x-4 mb-8">
+            <button id="tab-colors-to-value" class="px-6 py-2 rounded-lg font-semibold transition duration-300 shadow-md bg-indigo-600 text-white hover:bg-indigo-700">
+                Colors → Valor
+            </button>
+            <button id="tab-value-to-colors" class="px-6 py-2 rounded-lg font-semibold transition duration-300 shadow-md bg-gray-200 text-gray-700 hover:bg-gray-300">
+                Valor → Colors
+            </button>
+        </div>
+
+        <!-- Visualització de la Resistència -->
+        <div class="flex justify-center items-center my-10">
+            <!-- Pota esquerra -->
+            <div class="h-1 w-8 bg-gray-500 rounded-l-full"></div>
+
+            <!-- Cos de la Resistència -->
+            <div id="resistor-visualization" class="resistor-body flex items-center justify-between shadow-inner">
+                <div id="band-1-viz" class="band-display"></div>
+                <div id="band-2-viz" class="band-display"></div>
+                <!-- Espai entre bandes de valor i multiplicador/tolerància -->
+                <div class="w-4 h-1 bg-transparent"></div>
+                <div id="band-3-viz" class="band-display"></div>
+                <div id="band-4-viz" class="band-display" style="margin-left: 10px;"></div>
+            </div>
+
+            <!-- Pota dreta -->
+            <div class="h-1 w-8 bg-gray-500 rounded-r-full"></div>
+        </div>
+        <!-- Fi de la Visualització de la Resistència -->
+
+        <!-- CONTINGUT DEL MODE 1: Colors a Valor -->
+        <div id="mode-colors-to-value">
+            <h2 class="text-xl font-semibold mb-4 text-center text-indigo-600">
+                Mode 1: Calcula el Valor a partir dels Colors
+            </h2>
+
+            <!-- Controls de Selecció de Color -->
+            <div class="grid grid-cols-2 md:grid-cols-4 gap-4 mb-8">
+                <div>
+                    <label for="band-1-select" class="block text-sm font-medium text-gray-700 mb-1">Banda 1 (Dígit 1)</label>
+                    <select id="band-1-select" class="w-full p-2 border border-gray-300 rounded-lg focus:ring-indigo-500 focus:border-indigo-500 color-select" onchange="updateColorsAndCalculate()">
+                        <!-- Opcions generades per JS -->
+                    </select>
+                </div>
+                <div>
+                    <label for="band-2-select" class="block text-sm font-medium text-gray-700 mb-1">Banda 2 (Dígit 2)</label>
+                    <select id="band-2-select" class="w-full p-2 border border-gray-300 rounded-lg focus:ring-indigo-500 focus:border-indigo-500 color-select" onchange="updateColorsAndCalculate()">
+                         <!-- Opcions generades per JS -->
+                    </select>
+                </div>
+                <div>
+                    <label for="band-3-select" class="block text-sm font-medium text-gray-700 mb-1">Banda 3 (Multiplicador)</label>
+                    <select id="band-3-select" class="w-full p-2 border border-gray-300 rounded-lg focus:ring-indigo-500 focus:border-indigo-500 color-select" onchange="updateColorsAndCalculate()">
+                         <!-- Opcions generades per JS -->
+                    </select>
+                </div>
+                <div>
+                    <label for="band-4-select" class="block text-sm font-medium text-gray-700 mb-1">Banda 4 (Tolerància)</label>
+                    <select id="band-4-select" class="w-full p-2 border border-gray-300 rounded-lg focus:ring-indigo-500 focus:border-indigo-500 color-select" onchange="updateColorsAndCalculate()">
+                         <!-- Opcions generades per JS -->
+                    </select>
+                </div>
+            </div>
+
+            <!-- Resultats del Càlcul -->
+            <div id="results-value" class="mt-6 p-4 bg-indigo-50 border border-indigo-200 rounded-lg shadow-inner">
+                <h3 class="text-lg font-bold mb-2 text-indigo-800">Resultats del Càlcul:</h3>
+                <p class="mb-1"><span class="font-semibold">Valor Nominal:</span> <span id="nominal-value-output" class="font-mono text-lg text-green-700">--</span></p>
+                <p class="mb-1"><span class="font-semibold">Tolerància:</span> <span id="tolerance-output" class="font-mono text-lg text-yellow-700">--</span></p>
+                <p class="mb-1"><span class="font-semibold">Valor Màxim:</span> <span id="max-value-output" class="font-mono">--</span></p>
+                <p><span class="font-semibold">Valor Mínim:</span> <span id="min-value-output" class="font-mono">--</span></p>
+            </div>
+        </div>
+        <!-- FI CONTINGUT DEL MODE 1 -->
+
+        <!-- CONTINGUT DEL MODE 2: Valor a Colors -->
+        <div id="mode-value-to-colors" class="hidden">
+            <h2 class="text-xl font-semibold mb-4 text-center text-indigo-600">
+                Mode 2: Calcula els Colors a partir del Valor
+            </h2>
+
+            <!-- Controls d'Entrada de Valor -->
+            <div class="grid grid-cols-1 md:grid-cols-2 gap-4 mb-8">
+                <div>
+                    <label for="input-value" class="block text-sm font-medium text-gray-700 mb-1">Valor Nominal ($\Omega$)</label>
+                    <input type="number" step="0.01" id="input-value" placeholder="Ex: 47000 o 4.7" class="w-full p-2 border border-gray-300 rounded-lg focus:ring-indigo-500 focus:border-indigo-500">
+                </div>
+                <div>
+                    <label for="input-tolerance" class="block text-sm font-medium text-gray-700 mb-1">Tolerància (%)</label>
+                    <select id="input-tolerance" class="w-full p-2 border border-gray-300 rounded-lg focus:ring-indigo-500 focus:border-indigo-500">
+                        <option value="5">± 5% (Or)</option>
+                        <option value="1">± 1% (Marró)</option>
+                        <option value="2">± 2% (Vermell)</option>
+                        <option value="0.5">± 0.5% (Verd)</option>
+                        <option value="0.25">± 0.25% (Blau)</option>
+                        <option value="0.1">± 0.1% (Violeta)</option>
+                        <option value="0.05">± 0.05% (Gris)</option>
+                        <option value="10">± 10% (Argent)</option>
+                    </select>
+                </div>
+                <button onclick="calculateColorsFromValue()" class="col-span-1 md:col-span-2 px-6 py-2 bg-indigo-600 text-white font-semibold rounded-lg hover:bg-indigo-700 transition duration-300 mt-2 shadow-md">
+                    Calcular Colors
+                </button>
+            </div>
+
+            <!-- Resultats del Càlcul de Colors -->
+            <div id="results-colors" class="mt-6 p-4 bg-indigo-50 border border-indigo-200 rounded-lg shadow-inner">
+                <h3 class="text-lg font-bold mb-2 text-indigo-800">Colors Resultants:</h3>
+                <p class="mb-1"><span class="font-semibold">Banda 1 (Dígit 1):</span> <span id="color-1-output" class="font-mono text-lg">--</span></p>
+                <p class="mb-1"><span class="font-semibold">Banda 2 (Dígit 2):</span> <span id="color-2-output" class="font-mono text-lg">--</span></p>
+                <p class="mb-1"><span class="font-semibold">Banda 3 (Multiplicador):</span> <span id="color-3-output" class="font-mono text-lg">--</span></p>
+                <p><span class="font-semibold">Banda 4 (Tolerància):</span> <span id="color-4-output" class="font-mono text-lg">--</span></p>
+            </div>
+            <!-- Missatge d'Error -->
+             <div id="error-message" class="hidden mt-4 p-3 bg-red-100 border border-red-400 text-red-700 rounded-lg"></div>
+        </div>
+        <!-- FI CONTINGUT DEL MODE 2 -->
+
+        <!-- TAULA DE CODI DE COLORS DE REFERÈNCIA (Afegida) -->
+        <div class="mt-12 pt-6 border-t border-gray-200">
+            <h2 class="text-xl font-semibold mb-4 text-center text-gray-700">
+                Taula de Referència del Codi de Colors (4 Bandes)
+            </h2>
+            <div class="overflow-x-auto rounded-lg shadow-md border border-gray-200">
+                <table class="min-w-full divide-y divide-gray-200">
+                    <thead class="bg-indigo-100">
+                        <tr>
+                            <th class="px-3 py-3 text-left text-xs font-medium text-gray-600 uppercase tracking-wider w-1/12">Color</th>
+                            <th class="px-3 py-3 text-left text-xs font-medium text-gray-600 uppercase tracking-wider">1a Xifra</th>
+                            <th class="px-3 py-3 text-left text-xs font-medium text-gray-600 uppercase tracking-wider">2a Xifra</th>
+                            <th class="px-3 py-3 text-left text-xs font-medium text-gray-600 uppercase tracking-wider">Multiplicador</th>
+                            <th class="px-3 py-3 text-left text-xs font-medium text-gray-600 uppercase tracking-wider">Tolerància</th>
+                        </tr>
+                    </thead>
+                    <tbody class="bg-white divide-y divide-gray-100 text-sm">
+                        <!-- Negre -->
+                        <tr>
+                            <td class="px-3 py-2 whitespace-nowrap flex items-center">
+                                <span class="band-black w-3 h-3 rounded-full mr-2 border border-gray-500"></span> Negre
+                            </td>
+                            <td class="px-3 py-2 whitespace-nowrap font-mono">0</td>
+                            <td class="px-3 py-2 whitespace-nowrap font-mono">0</td>
+                            <td class="px-3 py-2 whitespace-nowrap font-mono">x 1</td>
+                            <td class="px-3 py-2 whitespace-nowrap">--</td>
+                        </tr>
+                        <!-- Marró -->
+                        <tr>
+                            <td class="px-3 py-2 whitespace-nowrap flex items-center bg-brown-50">
+                                <span class="band-brown w-3 h-3 rounded-full mr-2"></span> Marró
+                            </td>
+                            <td class="px-3 py-2 whitespace-nowrap font-mono">1</td>
+                            <td class="px-3 py-2 whitespace-nowrap font-mono">1</td>
+                            <td class="px-3 py-2 whitespace-nowrap font-mono">x 10</td>
+                            <td class="px-3 py-2 whitespace-nowrap font-mono text-green-700">± 1%</td>
+                        </tr>
+                        <!-- Vermell -->
+                        <tr>
+                            <td class="px-3 py-2 whitespace-nowrap flex items-center">
+                                <span class="band-red w-3 h-3 rounded-full mr-2"></span> Vermell
+                            </td>
+                            <td class="px-3 py-2 whitespace-nowrap font-mono">2</td>
+                            <td class="px-3 py-2 whitespace-nowrap font-mono">2</td>
+                            <td class="px-3 py-2 whitespace-nowrap font-mono">x 100</td>
+                            <td class="px-3 py-2 whitespace-nowrap font-mono text-green-700">± 2%</td>
+                        </tr>
+                        <!-- Taronja -->
+                        <tr>
+                            <td class="px-3 py-2 whitespace-nowrap flex items-center">
+                                <span class="band-orange w-3 h-3 rounded-full mr-2"></span> Taronja
+                            </td>
+                            <td class="px-3 py-2 whitespace-nowrap font-mono">3</td>
+                            <td class="px-3 py-2 whitespace-nowrap font-mono">3</td>
+                            <td class="px-3 py-2 whitespace-nowrap font-mono">x 1.000</td>
+                            <td class="px-3 py-2 whitespace-nowrap">--</td>
+                        </tr>
+                        <!-- Groc -->
+                        <tr>
+                            <td class="px-3 py-2 whitespace-nowrap flex items-center">
+                                <span class="band-yellow w-3 h-3 rounded-full mr-2"></span> Groc
+                            </td>
+                            <td class="px-3 py-2 whitespace-nowrap font-mono">4</td>
+                            <td class="px-3 py-2 whitespace-nowrap font-mono">4</td>
+                            <td class="px-3 py-2 whitespace-nowrap font-mono">x 10.000</td>
+                            <td class="px-3 py-2 whitespace-nowrap">--</td>
+                        </tr>
+                        <!-- Verd -->
+                        <tr>
+                            <td class="px-3 py-2 whitespace-nowrap flex items-center">
+                                <span class="band-green w-3 h-3 rounded-full mr-2"></span> Verd
+                            </td>
+                            <td class="px-3 py-2 whitespace-nowrap font-mono">5</td>
+                            <td class="px-3 py-2 whitespace-nowrap font-mono">5</td>
+                            <td class="px-3 py-2 whitespace-nowrap font-mono">x 100.000</td>
+                            <td class="px-3 py-2 whitespace-nowrap font-mono text-green-700">± 0.5%</td>
+                        </tr>
+                        <!-- Blau -->
+                        <tr>
+                            <td class="px-3 py-2 whitespace-nowrap flex items-center">
+                                <span class="band-blue w-3 h-3 rounded-full mr-2"></span> Blau
+                            </td>
+                            <td class="px-3 py-2 whitespace-nowrap font-mono">6</td>
+                            <td class="px-3 py-2 whitespace-nowrap font-mono">6</td>
+                            <td class="px-3 py-2 whitespace-nowrap font-mono">x 1.000.000</td>
+                            <td class="px-3 py-2 whitespace-nowrap font-mono text-green-700">± 0.25%</td>
+                        </tr>
+                        <!-- Violeta -->
+                        <tr>
+                            <td class="px-3 py-2 whitespace-nowrap flex items-center">
+                                <span class="band-violet w-3 h-3 rounded-full mr-2"></span> Violeta
+                            </td>
+                            <td class="px-3 py-2 whitespace-nowrap font-mono">7</td>
+                            <td class="px-3 py-2 whitespace-nowrap font-mono">7</td>
+                            <td class="px-3 py-2 whitespace-nowrap">--</td>
+                            <td class="px-3 py-2 whitespace-nowrap font-mono text-green-700">± 0.1%</td>
+                        </tr>
+                        <!-- Gris -->
+                        <tr>
+                            <td class="px-3 py-2 whitespace-nowrap flex items-center">
+                                <span class="band-gray w-3 h-3 rounded-full mr-2"></span> Gris
+                            </td>
+                            <td class="px-3 py-2 whitespace-nowrap font-mono">8</td>
+                            <td class="px-3 py-2 whitespace-nowrap font-mono">8</td>
+                            <td class="px-3 py-2 whitespace-nowrap">--</td>
+                            <td class="px-3 py-2 whitespace-nowrap font-mono text-green-700">± 0.05%</td>
+                        </tr>
+                        <!-- Blanc -->
+                        <tr>
+                            <td class="px-3 py-2 whitespace-nowrap flex items-center">
+                                <span class="band-white w-3 h-3 rounded-full mr-2 border border-gray-500"></span> Blanc
+                            </td>
+                            <td class="px-3 py-2 whitespace-nowrap font-mono">9</td>
+                            <td class="px-3 py-2 whitespace-nowrap font-mono">9</td>
+                            <td class="px-3 py-2 whitespace-nowrap">--</td>
+                            <td class="px-3 py-2 whitespace-nowrap">--</td>
+                        </tr>
+                        <!-- Or (Multiplicador / Tolerància) -->
+                        <tr class="bg-yellow-50">
+                            <td class="px-3 py-2 whitespace-nowrap flex items-center font-bold">
+                                <span class="band-gold w-3 h-3 rounded-full mr-2"></span> Or
+                            </td>
+                            <td class="px-3 py-2 whitespace-nowrap" colspan="2">--</td>
+                            <td class="px-3 py-2 whitespace-nowrap font-mono">x 0.1</td>
+                            <td class="px-3 py-2 whitespace-nowrap font-mono text-yellow-700">± 5%</td>
+                        </tr>
+                        <!-- Plata (Multiplicador / Tolerància) -->
+                        <tr class="bg-gray-50">
+                            <td class="px-3 py-2 whitespace-nowrap flex items-center font-bold">
+                                <span class="band-silver w-3 h-3 rounded-full mr-2"></span> Plata
+                            </td>
+                            <td class="px-3 py-2 whitespace-nowrap" colspan="2">--</td>
+                            <td class="px-3 py-2 whitespace-nowrap font-mono">x 0.01</td>
+                            <td class="px-3 py-2 whitespace-nowrap font-mono text-yellow-700">± 10%</td>
+                        </tr>
+                        <!-- Sense Color (Tolerància) -->
+                        <tr>
+                            <td class="px-3 py-2 whitespace-nowrap flex items-center">
+                                <span class="w-3 h-3 rounded-full mr-2 border border-gray-400"></span> Sense color
+                            </td>
+                            <td class="px-3 py-2 whitespace-nowrap" colspan="3">--</td>
+                            <td class="px-3 py-2 whitespace-nowrap font-mono text-red-700">± 20%</td>
+                        </tr>
+                    </tbody>
+                </table>
+            </div>
+        </div>
+        <!-- FI TAULA DE CODI DE COLORS DE REFERÈNCIA -->
+
+    </div>
+
+    <script>
+        // Taula de valors per al codi de colors de resistències de 4 bandes
+        const COLOR_CODES = {
+            'Negre': { value: 0, multiplier: 1, color_class: 'band-black' },
+            'Marró': { value: 1, multiplier: 10, tolerance: 1, color_class: 'band-brown' },
+            'Vermell': { value: 2, multiplier: 100, tolerance: 2, color_class: 'band-red' },
+            'Taronja': { value: 3, multiplier: 1000, color_class: 'band-orange' },
+            'Groc': { value: 4, multiplier: 10000, color_class: 'band-yellow' },
+            'Verd': { value: 5, multiplier: 100000, tolerance: 0.5, color_class: 'band-green' },
+            'Blau': { value: 6, multiplier: 1000000, tolerance: 0.25, color_class: 'band-blue' },
+            'Violeta': { value: 7, multiplier: 10000000, tolerance: 0.1, color_class: 'band-violet' },
+            'Gris': { value: 8, multiplier: 100000000, tolerance: 0.05, color_class: 'band-gray' },
+            'Blanc': { value: 9, multiplier: 1000000000, color_class: 'band-white' },
+            'Or': { multiplier: 0.1, tolerance: 5, color_class: 'band-gold' },
+            'Argent': { multiplier: 0.01, tolerance: 10, color_class: 'band-silver' }
+        };
+
+        const COLOR_NAMES = Object.keys(COLOR_CODES);
+
+        // Variables per als elements del DOM
+        const band1Select = document.getElementById('band-1-select');
+        const band2Select = document.getElementById('band-2-select');
+        const band3Select = document.getElementById('band-3-select');
+        const band4Select = document.getElementById('band-4-select');
+
+        const bandVizElements = {
+            1: document.getElementById('band-1-viz'),
+            2: document.getElementById('band-2-viz'),
+            3: document.getElementById('band-3-viz'),
+            4: document.getElementById('band-4-viz'),
+        };
+
+        const tabColorsToValue = document.getElementById('tab-colors-to-value');
+        const tabValueToColors = document.getElementById('tab-value-to-colors');
+        const modeColorsToValue = document.getElementById('mode-colors-to-value');
+        const modeValueToColors = document.getElementById('mode-value-to-colors');
+
+        const inputValue = document.getElementById('input-value');
+        const inputTolerance = document.getElementById('input-tolerance');
+        const errorMessage = document.getElementById('error-message');
+
+        /**
+         * Inicialitza les opcions dels dropdowns per al mode Colors a Valor.
+         */
+        function initializeSelects() {
+            // Bandes 1 i 2 (Dígits 0-9)
+            const digitColors = COLOR_NAMES.filter(name => COLOR_CODES[name].value !== undefined);
+            [band1Select, band2Select].forEach(select => {
+                digitColors.forEach(color => {
+                    const option = new Option(color, color);
+                    select.add(option);
+                });
+            });
+
+            // Banda 3 (Multiplicador: tots els colors)
+            COLOR_NAMES.forEach(color => {
+                const option = new Option(color, color);
+                band3Select.add(option);
+            });
+
+            // Banda 4 (Tolerància: només colors amb tolerància)
+            const toleranceColors = COLOR_NAMES.filter(name => COLOR_CODES[name].tolerance !== undefined);
+            toleranceColors.forEach(color => {
+                const option = new Option(`${color} (±${COLOR_CODES[color].tolerance}%)`, color);
+                band4Select.add(option);
+            });
+            // Afegeix l'opció "Sense color" que té tolerància del 20%
+            const noColorOption = new Option(`Sense color (±20%)`, 'Sense color');
+            band4Select.add(noColorOption);
+
+
+            // Selecció inicial per defecte (Ex: Marró, Negre, Vermell, Or = 1kΩ ± 5%)
+            band1Select.value = 'Marró';
+            band2Select.value = 'Negre';
+            band3Select.value = 'Vermell';
+            band4Select.value = 'Or';
+
+            updateColorsAndCalculate();
+        }
+
+        /**
+         * Formata un valor en Ohms amb la unitat de prefix (kΩ, MΩ, GΩ).
+         * @param {number} value - El valor en Ohms.
+         * @returns {string} El valor formatat.
+         */
+        function formatOhms(value) {
+            if (value === 0) return '0 \u2126';
+            const absValue = Math.abs(value);
+            const units = ['\u2126', 'k\u2126', 'M\u2126', 'G\u2126']; // Ohm, Kiloohm, Megaohm, Gigaohm
+            let i = 0;
+            let formattedValue = absValue;
+
+            while (formattedValue >= 1000 && i < units.length - 1) {
+                formattedValue /= 1000;
+                i++;
+            }
+
+            // Arrodonir a 3 decimals si és necessari
+            return `${formattedValue.toFixed(formattedValue % 1 !== 0 && formattedValue < 100 ? 3 : 0).replace(/\.0+$/, '')} ${units[i]}`;
+        }
+
+        /**
+         * Actualitza els colors visuals de la resistència.
+         * @param {string} c1 - Color Banda 1
+         * @param {string} c2 - Color Banda 2
+         * @param {string} c3 - Color Multiplicador
+         * @param {string} c4 - Color Tolerància
+         */
+        function updateResistorVisualization(c1, c2, c3, c4) {
+            const bands = [c1, c2, c3, c4];
+            [1, 2, 3, 4].forEach(i => {
+                const element = bandVizElements[i];
+                // Neteja les classes anteriors
+                element.className = 'band-display';
+                // Afegeix la classe de color
+                const colorData = COLOR_CODES[bands[i - 1]];
+                if (colorData) {
+                    element.classList.add(colorData.color_class);
+                } else if (bands[i - 1] === 'Sense color') {
+                    // Cas "Sense color" (Banda 4)
+                    element.classList.add('bg-transparent', 'border', 'border-dashed', 'border-gray-500');
+                } else {
+                    // Color no definit / transparent
+                    element.style.backgroundColor = 'transparent';
+                }
+            });
+        }
+
+        /**
+         * Executa el càlcul del mode Colors a Valor i actualitza la UI.
+         */
+        function updateColorsAndCalculate() {
+            const c1 = band1Select.value;
+            const c2 = band2Select.value;
+            const c3 = band3Select.value;
+            const c4 = band4Select.value;
+
+            const v1 = COLOR_CODES[c1].value;
+            const v2 = COLOR_CODES[c2].value;
+            const m = COLOR_CODES[c3].multiplier;
+            let t;
+            let toleranceText;
+
+            if (c4 === 'Sense color') {
+                t = 20;
+                toleranceText = `\u00B1 20%`;
+            } else {
+                t = COLOR_CODES[c4]?.tolerance;
+                toleranceText = t ? `\u00B1 ${t}%` : 'N/A';
+            }
+            
+            // Càlcul del valor nominal: (V1 * 10 + V2) * M
+            let nominalValue = (v1 * 10 + v2) * m;
+
+            // Càlcul de la tolerància absoluta
+            let absoluteTolerance = nominalValue * (t / 100);
+
+            let maxValue = nominalValue + absoluteTolerance;
+            let minValue = nominalValue - absoluteTolerance;
+
+            // Actualitza la visualització
+            updateResistorVisualization(c1, c2, c3, c4);
+
+            // Actualitza els resultats
+            document.getElementById('nominal-value-output').textContent = formatOhms(nominalValue);
+            document.getElementById('tolerance-output').textContent = toleranceText;
+            document.getElementById('max-value-output').textContent = formatOhms(maxValue);
+            document.getElementById('min-value-output').textContent = formatOhms(minValue);
+        }
+
+        /**
+         * Executa el càlcul del mode Valor a Colors i actualitza la UI.
+         */
+        function calculateColorsFromValue() {
+            const valueInput = parseFloat(inputValue.value);
+            const toleranceInput = parseFloat(inputTolerance.value);
+            errorMessage.classList.add('hidden');
+
+            if (isNaN(valueInput) || valueInput <= 0) {
+                errorMessage.textContent = 'Si us plau, introdueix un Valor Nominal vàlid i positiu.';
+                errorMessage.classList.remove('hidden');
+                return;
+            }
+
+            // 1. Determinar el color de la Tolerància (Banda 4)
+            let toleranceColor = COLOR_NAMES.find(name => COLOR_CODES[name].tolerance === toleranceInput);
+            if (!toleranceColor && toleranceInput === 20) {
+                toleranceColor = 'Sense color';
+            }
+
+            if (!toleranceColor) {
+                errorMessage.textContent = 'Error: La tolerància seleccionada no es correspon amb cap color estàndard de 4 bandes. Intenta amb un altre valor.';
+                errorMessage.classList.remove('hidden');
+                return;
+            }
+
+            // 2. Determinar el Multiplicador i els Dígits
+            let bestMultiplierColor = null;
+            let digitsValue = valueInput;
+
+            // Iterar sobre els colors del multiplicador (de Gran a Petit, incloent Or i Argent)
+            // Llista de multiplicadors en ordre descendent
+            const multiplierList = COLOR_NAMES
+                .filter(name => COLOR_CODES[name].multiplier !== undefined)
+                .map(name => ({ name, multiplier: COLOR_CODES[name].multiplier }))
+                .sort((a, b) => b.multiplier - a.multiplier);
+
+
+            for (const { name, multiplier } of multiplierList) {
+                const ratio = valueInput / multiplier;
+
+                // Busquem el multiplicador que fa que el 'ratio' (els dos dígits significatius)
+                // estigui proper a un nombre enter de dos dígits (10-99.99...)
+                if (ratio >= 10 && ratio < 100) {
+                    digitsValue = ratio;
+                    bestMultiplierColor = name;
+                    break;
+                }
+            }
+
+            // Casos especials (Or/Argent per valors < 10 Ohm)
+            if (!bestMultiplierColor) {
+                // Per a valors d'1 a 9.99 Ohm, el multiplicador hauria de ser Or (x0.1) o Negre (x1)
+                if (valueInput >= 10) {
+                     errorMessage.textContent = 'El valor és massa alt per ser representat amb precisió com una resistència de 4 bandes.';
+                     errorMessage.classList.remove('hidden');
+                     return;
+                }
+
+                // Prova amb Multiplicador = Negre (x1)
+                if (valueInput >= 1 && valueInput < 10) {
+                    bestMultiplierColor = 'Negre';
+                    digitsValue = valueInput * 10; // Ex: 4.7 Ohms -> 47. Digits 4 i 7
+                }
+                 // Prova amb Multiplicador = Or (x0.1)
+                 else if (valueInput >= 0.1 && valueInput < 1) {
+                    bestMultiplierColor = 'Or';
+                    digitsValue = valueInput / COLOR_CODES['Or'].multiplier; // Ex: 0.47 Ohms -> 4.7
+                    // Es farà un arrodoniment més tard
+                }
+                // Prova amb Multiplicador = Argent (x0.01)
+                else if (valueInput >= 0.01 && valueInput < 0.1) {
+                    bestMultiplierColor = 'Argent';
+                    digitsValue = valueInput / COLOR_CODES['Argent'].multiplier; // Ex: 0.047 Ohms -> 4.7
+                     // Es farà un arrodoniment més tard
+                }
+                else {
+                    errorMessage.textContent = 'El valor és massa baix per ser representat amb precisió com una resistència de 4 bandes (mínim 0.1 \u2126 amb Or o 0.01 amb Argent).';
+                    errorMessage.classList.remove('hidden');
+                    return;
+                }
+            }
+
+            // Normalitzar i arrodonir els dos dígits
+            // Arrodonim el valor a l'enter més proper ja que els dígits han de ser enters (0-9)
+            let rawDigits = Math.round(digitsValue * 10) / 10; // 47.0
+            
+            let d1 = Math.floor(rawDigits / 10);
+            let d2 = Math.round(rawDigits % 10);
+
+            // Si el valor era Or/Argent, rawDigits és < 10. Ex: 4.7
+            if (rawDigits < 10) {
+                d1 = Math.floor(rawDigits); // 4
+                d2 = Math.round((rawDigits - d1) * 10); // 7
+
+                // Si B1 és 0, ha de ser Argent o Or
+                if (d1 === 0 && bestMultiplierColor !== 'Or' && bestMultiplierColor !== 'Argent') {
+                    errorMessage.textContent = `No s'ha pogut trobar una combinació de colors estàndard vàlida per a ${formatOhms(valueInput)}.`;
+                    errorMessage.classList.remove('hidden');
+                    return;
+                }
+
+            }
+
+            // El dígit 1 no pot ser 0 si el multiplicador no és Negre i el valor > 0
+            if (d1 === 0 && bestMultiplierColor !== 'Negre' && bestMultiplierColor !== 'Or' && bestMultiplierColor !== 'Argent') {
+                 // Això no hauria de passar si la lògica del multiplicador és correcta, però és un bon guardrail.
+                 errorMessage.textContent = `Error: El dígit 1 no pot ser Negre per a aquest valor de resistència.`;
+                 errorMessage.classList.remove('hidden');
+                 return;
+            }
+
+            // 3. Cerca els colors B1 i B2
+            const color1 = COLOR_NAMES.find(name => COLOR_CODES[name].value === d1);
+            const color2 = COLOR_NAMES.find(name => COLOR_CODES[name].value === d2);
+
+            if (!color1 || !color2) {
+                 errorMessage.textContent = 'No s\'ha pogut trobat una combinació de colors vàlida. Això pot ser degut a l\'arrodoniment.';
+                 errorMessage.classList.remove('hidden');
+                 return;
+            }
+
+            // 4. Actualitzar els resultats i la visualització
+            document.getElementById('color-1-output').textContent = color1;
+            document.getElementById('color-2-output').textContent = color2;
+            document.getElementById('color-3-output').textContent = bestMultiplierColor;
+            document.getElementById('color-4-output').textContent = toleranceColor;
+
+            updateResistorVisualization(color1, color2, bestMultiplierColor, toleranceColor);
+        }
+
+        /**
+         * Commuta entre els modes de Colors a Valor i Valor a Colors.
+         * @param {string} mode - 'colors' o 'value'
+         */
+        function switchMode(mode) {
+            if (mode === 'colors') {
+                modeColorsToValue.classList.remove('hidden');
+                modeValueToColors.classList.add('hidden');
+                tabColorsToValue.classList.replace('bg-gray-200', 'bg-indigo-600');
+                tabColorsToValue.classList.replace('text-gray-700', 'text-white');
+                tabValueToColors.classList.replace('bg-indigo-600', 'bg-gray-200');
+                tabValueToColors.classList.replace('text-white', 'text-gray-700');
+                // Assegura que la visualització es basa en els selectors de color
+                updateColorsAndCalculate();
+            } else if (mode === 'value') {
+                modeColorsToValue.classList.add('hidden');
+                modeValueToColors.classList.remove('hidden');
+                tabColorsToValue.classList.replace('bg-indigo-600', 'bg-gray-200');
+                tabColorsToValue.classList.replace('text-white', 'text-gray-700');
+                tabValueToColors.classList.replace('bg-gray-200', 'bg-indigo-600');
+                tabValueToColors.classList.replace('text-gray-700', 'text-white');
+                // Neteja l'error en canviar de mode
+                errorMessage.classList.add('hidden');
+            }
+        }
+
+        // --- Configuració d'Esdeveniments ---
+        document.addEventListener('DOMContentLoaded', () => {
+            initializeSelects();
+
+            // Configuració de tabs
+            tabColorsToValue.addEventListener('click', () => switchMode('colors'));
+            tabValueToColors.addEventListener('click', () => switchMode('value'));
+
+            // Escolta canvis en el mode Value to Colors per a un càlcul automàtic (opcional)
+            inputValue.addEventListener('input', () => {
+                if (!modeValueToColors.classList.contains('hidden')) {
+                    // Càlcul automàtic amb retard per no saturar l'entrada
+                    setTimeout(calculateColorsFromValue, 500);
+                }
+            });
+            inputTolerance.addEventListener('change', () => {
+                if (!modeValueToColors.classList.contains('hidden')) {
+                    calculateColorsFromValue();
+                }
+            });
+        });
+
+    </script>
+
 </body>
 </html>
+
